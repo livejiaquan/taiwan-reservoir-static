@@ -196,6 +196,9 @@ class ReservoirApp extends Utils.EventEmitter {
     toggleTheme() {
         const next = this.currentTheme() === 'dark' ? 'light' : 'dark';
         document.documentElement.dataset.theme = next;
+        // 手機瀏覽器網址列／狀態列跟著換色，深色時不會頂著一條白邊
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) themeColor.setAttribute('content', next === 'dark' ? '#0B1824' : '#F6F7F8');
         try {
             localStorage.setItem(THEME_KEY, next);
         } catch {

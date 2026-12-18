@@ -1287,6 +1287,13 @@ body[data-state="loading"] .reservoir-list {
     margin-top: var(--space-2);
 }
 
+.note a,
+.page-footer a {
+    /* 行內連結在手機上的點擊範圍太窄（約 20px 高）；用 padding 加高並以負 margin 抵銷，版面不變 */
+    padding-block: 12px;
+    margin-block: -12px;
+}
+
 .page-footer {
     margin-top: 160px;
     color: var(--ink-muted);

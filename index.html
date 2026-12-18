@@ -31,6 +31,7 @@
             try {
                 var theme = localStorage.getItem('reservoir_theme');
                 if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+                if (theme === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0B1824');
             } catch (e) {}
         })();
     </script>

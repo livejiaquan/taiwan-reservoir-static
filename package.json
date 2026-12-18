@@ -12,6 +12,6 @@
   "homepage": "https://livejiaquan.github.io/taiwan-reservoir-static/",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node --test tests/"
+    "test": "node --test tests/*.test.js"
   }
 }
