@@ -38,7 +38,7 @@
     --track: #DCE6ED;
     --tint: #F2F6F9;
     --water: #2B79B0;
-    --water-light: #8EBEDD;
+    --water-light: #5E9CC8;
     --low: #B26B00;
     --low-ink: #8A4F00;
     --low-soft: #FFF2DC;
@@ -93,9 +93,9 @@
     --line: #213749;
     --line-strong: #34506A;
     --track: #1A3246;
-    --tint: #12263A;
+    --tint: #1B3349;
     --water: #4FA3DC;
-    --water-light: #2C5E83;
+    --water-light: #4687B5;
     --low: #F2A33A;
     --low-ink: #F6B860;
     --low-soft: #3A2A12;
@@ -117,6 +117,15 @@
         --wall-gutter: 40px;
         --gauge-gap: 6px;
         --group-gap: 16px;
+    }
+}
+
+/* 手機：32px 邊距會讓卡片內容只剩 292px（320px 寬只剩 222px），改 16px，卡片內距不變 */
+@media (max-width: 480px) {
+    :root {
+        --page-margin: 16px;
+        --name-h: 30px;
+        --wall-h: 242px;
     }
 }
 
@@ -252,7 +261,8 @@ input {
     font-family: var(--font-serif);
     font-size: var(--fs-34);
     font-weight: 700;
-    line-height: 1.15;
+    line-height: 1.25;
+    text-wrap: balance;
     color: var(--ink);
 }
 
@@ -356,14 +366,15 @@ input {
 .card-title {
     font-size: var(--fs-16);
     font-weight: 600;
-    line-height: 1.15;
+    line-height: 1.4;
     color: var(--ink);
 }
 
 .card-subtitle {
     margin-top: var(--space-1);
     font-size: var(--fs-14);
-    line-height: 1.15;
+    line-height: 1.5;
+    text-wrap: pretty;
     color: var(--ink-muted);
 }
 
@@ -420,7 +431,7 @@ input {
 
 .data-status-body {
     margin-top: var(--space-1);
-    color: var(--ink-muted);
+    color: var(--ink);
 }
 
 .data-status-actions {
@@ -639,7 +650,7 @@ input {
     height: var(--tube-h);
     overflow: hidden;
     background: var(--track);
-    border-radius: 3px 3px 2px 2px;
+    border-radius: 6px;
 }
 
 .gauge-fill {
@@ -655,6 +666,7 @@ input {
     transition: transform .3s var(--ease-out);
 }
 
+.gauge[data-level="normal"] .gauge-fill { background: var(--water-light); }
 .gauge[data-level="low"] .gauge-fill { background: var(--low); }
 .gauge[data-level="critical"] .gauge-fill { background: var(--critical); }
 .gauge[data-level="low"] .gauge-value { color: var(--low-ink); }
@@ -668,7 +680,22 @@ input {
     font-size: var(--name-size);
     line-height: 1;
     letter-spacing: .02em;
+    white-space: nowrap;
     color: var(--ink);
+}
+
+.gauge-name .nm-short { display: none; }
+
+/* 手機：柱距只有 9–13px，20 個名字會連成一串；只標蓄水率最低的幾座（data-flag），
+   其餘看下方清單。「寶山第二」縮成「寶二」，名稱區固定單行高度 */
+@media (max-width: 719px) {
+    .gauge:not([data-flag]) .gauge-name { visibility: hidden; }
+    .gauge-name .nm-long { display: none; }
+    .gauge-name .nm-short { display: inline; }
+
+    /* 相鄰的兩個名稱交錯成兩層，並替第二層多留一段高度 */
+    .gauge[data-tier2] .gauge-name { transform: translateY(calc(var(--name-h) + var(--space-1))); }
+    .wall.has-tier2 .wall-group-columns { padding-bottom: calc(var(--name-h) + var(--space-1)); }
 }
 
 body[data-state="loading"] .gauge-tube {
@@ -705,6 +732,11 @@ body[data-state="loading"] .wall-loading {
     font-size: var(--fs-14);
 }
 
+.wall-missing:not(:empty) {
+    display: block;
+    margin-top: var(--space-1);
+}
+
 .cap-low { color: var(--low-ink); font-weight: 600; white-space: nowrap; }
 .cap-critical { color: var(--critical-ink); font-weight: 600; white-space: nowrap; }
 
@@ -721,10 +753,10 @@ body[data-state="loading"] .wall-loading {
 .distribution-bar {
     display: flex;
     gap: 2px;
-    height: 24px;
+    height: 16px;
     margin-top: var(--space-4);
     background: var(--track);
-    border-radius: 4px;
+    border-radius: 8px;
     overflow: hidden;
 }
 
@@ -779,42 +811,47 @@ body[data-state="loading"] .wall-loading {
 
 /* ---------- 右側卡 2：蓄水率最低的 5 座（參考頁的 Top 5 橫條圖） ---------- */
 
-/* 先保留 5 列的高度（5 × 26px ＋ 4 × 2px），資料到達時卡片不會長高 */
+/* 先保留 5 列的高度（5 × 32px ＋ 4 × 4px），資料到達時卡片不會長高 */
 .lowest-list {
     display: grid;
     align-content: start;
-    gap: 2px;
-    min-height: 138px;
+    gap: var(--space-1);
+    min-height: 176px;
     margin-top: var(--space-4);
 }
 
 .lowest-list li {
     display: grid;
-    grid-template-columns: 5em minmax(0, 1fr) 4.5em;
+    grid-template-columns: 4.5em minmax(0, 1fr) 3.5em;
     align-items: center;
     gap: var(--space-2);
-    height: 26px;
+    height: 32px;
 }
 
 .lowest-name {
-    text-align: right;
+    text-align: left;
     font-size: var(--fs-14);
     white-space: nowrap;
 }
 
 .lowest-bar {
     position: relative;
-    height: 20px;
+    height: 12px;
     background: var(--track);
+    border-radius: 6px;
+    overflow: hidden;
 }
 
 .lowest-bar span {
     position: absolute;
-    inset: 0;
+    inset: 0 auto 0 0;
+    width: calc(var(--p) * 100%);
+    min-width: 12px;
     background: var(--water);
-    transform-origin: left;
-    transform: scaleX(var(--p));
+    border-radius: 6px;
 }
+
+.lowest-list li[data-level="normal"] .lowest-bar span { background: var(--water-light); }
 
 .lowest-list li[data-level="low"] .lowest-bar span { background: var(--low); }
 .lowest-list li[data-level="critical"] .lowest-bar span { background: var(--critical); }
@@ -823,13 +860,15 @@ body[data-state="loading"] .wall-loading {
     font-family: var(--font-num);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+    text-align: right;
 }
 
 .lowest-list li[data-level="low"] .lowest-value { color: var(--low-ink); }
 .lowest-list li[data-level="critical"] .lowest-value { color: var(--critical-ink); }
 
-.watch-empty {
+.lowest-list .watch-empty {
     display: flex;
+    height: auto;
     align-items: center;
     min-height: 28px;
     color: var(--ink-muted);
@@ -892,6 +931,35 @@ body[data-state="loading"] .wall-loading {
     gap: var(--space-2);
 }
 
+/* 手機：兩組控制各占滿一列、選項等寬，左右邊緣與卡片內容對齊 */
+@media (max-width: 719px) {
+    .controls {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        width: 100%;
+    }
+
+    .segmented {
+        display: flex;
+        width: 100%;
+    }
+
+    .segmented label {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .controls .segmented {
+        min-width: 0;
+    }
+
+    .controls .segmented span {
+        justify-content: center;
+        width: 100%;
+        padding: 0 var(--space-1);
+    }
+}
+
 .segmented {
     display: inline-flex;
     margin: 0;
@@ -925,8 +993,9 @@ body[data-state="loading"] .wall-loading {
 }
 
 .segmented input:checked + span {
-    background: var(--ink);
-    color: var(--card);
+    background: color-mix(in srgb, var(--water) 14%, var(--card));
+    color: var(--accent);
+    font-weight: 600;
 }
 
 .segmented input:focus-visible + span {
@@ -1033,16 +1102,22 @@ body[data-state="loading"] .wall-loading {
     position: relative;
     height: 12px;
     background: var(--track);
+    border-radius: 6px;
     overflow: hidden;
 }
 
+/* 填色蓋在刻度線上，刻度只出現在未填滿的軌道，不會把 83% 切成四段 */
 .row-bar-fill {
     position: absolute;
-    inset: 0;
+    z-index: 1;
+    inset: 0 auto 0 0;
+    width: calc(var(--p) * 100%);
+    min-width: 12px;
     background: var(--water);
-    transform-origin: left;
-    transform: scaleX(var(--p));
+    border-radius: 6px;
 }
+
+.row[data-level="normal"] .row-bar-fill { background: var(--water-light); }
 
 .row[data-level="low"] .row-bar-fill { background: var(--low); }
 .row[data-level="critical"] .row-bar-fill { background: var(--critical); }
@@ -1064,10 +1139,13 @@ body[data-state="loading"] .wall-loading {
 .pill {
     display: inline-flex;
     align-items: center;
+    min-height: 24px;
     padding: 0 var(--space-2);
+    border: 1px solid var(--line);
     border-radius: 999px;
     font-size: var(--fs-14);
     font-weight: 600;
+    line-height: 22px;
     white-space: nowrap;
     color: var(--ink-muted);
     background: var(--tint);
@@ -1076,11 +1154,13 @@ body[data-state="loading"] .wall-loading {
 .pill[data-level="low"] {
     color: var(--low-ink);
     background: var(--low-soft);
+    border-color: transparent;
 }
 
 .pill[data-level="critical"] {
     color: var(--critical-ink);
     background: var(--critical-soft);
+    border-color: transparent;
 }
 
 .row-trend {
@@ -1089,6 +1169,7 @@ body[data-state="loading"] .wall-loading {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+    line-height: 24px;
     color: var(--ink-muted);
 }
 
@@ -1128,6 +1209,7 @@ body[data-state="loading"] .wall-loading {
     gap: var(--space-2);
     font-family: var(--font-num);
     font-variant-numeric: tabular-nums;
+    line-height: 24px;
     color: var(--ink-muted);
 }
 
@@ -1142,6 +1224,7 @@ body[data-state="loading"] .wall-loading {
     padding: 0 var(--space-2);
     border: 1px solid currentColor;
     border-radius: 999px;
+    line-height: 22px;
 }
 
 .row-chevron {
@@ -1222,6 +1305,17 @@ body[data-state="loading"] .reservoir-list {
     color: var(--ink-muted);
 }
 
+/* 窄手機：加了「較舊」標籤的時間約 131px，會壓到趨勢文字，改排到下一行 */
+@media (max-width: 374px) {
+    .row-stale summary {
+        grid-template-areas:
+            "name name pct chevron"
+            "bar bar bar bar"
+            "pill trend trend trend"
+            "time time time time";
+    }
+}
+
 @media (min-width: 720px) {
     /* 寬螢幕：一列排成一行，像表格 */
     .list-columns,
@@ -1267,18 +1361,17 @@ body[data-state="loading"] .reservoir-list {
 
 /* ---------- 說明區塊與頁尾 ---------- */
 
+/* 無框說明：不另做一種卡片，左緣與卡片外緣對齊，字級與頁尾同調 */
 .note {
     max-width: 640px;
-    margin-top: var(--gap);
-    padding: var(--space-4) var(--space-6);
-    background: var(--card);
-    border-left: 1px solid var(--line-strong);
-    border-radius: 0 4px 4px 0;
+    margin-top: var(--space-5);
+    color: var(--ink-muted);
+    font-size: var(--fs-14);
 }
 
 .note h2 {
-    margin-bottom: var(--space-2);
-    font-size: var(--fs-16);
+    margin-bottom: var(--space-1);
+    font-size: var(--fs-14);
     font-weight: 600;
     color: var(--ink-muted);
 }
@@ -1287,8 +1380,15 @@ body[data-state="loading"] .reservoir-list {
     margin-top: var(--space-2);
 }
 
+.note a,
+.page-footer a {
+    /* 行內連結在手機上的點擊範圍太窄（約 20px 高）；用 padding 加高並以負 margin 抵銷，版面不變 */
+    padding-block: 12px;
+    margin-block: -12px;
+}
+
 .page-footer {
-    margin-top: 160px;
+    margin-top: 48px;
     color: var(--ink-muted);
     font-size: var(--fs-14);
 }

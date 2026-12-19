@@ -31,6 +31,7 @@
             try {
                 var theme = localStorage.getItem('reservoir_theme');
                 if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+                if (theme === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0B1824');
             } catch (e) {}
         })();
     </script>
@@ -112,7 +113,7 @@
                             <p class="wall-loading" aria-hidden="true">正在讀取水利署資料</p>
                         </div>
                         <figcaption id="wall-caption" class="wall-caption">
-                            水柱高度＝蓄水率，由北到南排列；<span class="cap-low">琥珀色</span> 30–50%，<span class="cap-critical">紅色</span>低於 30%。
+                            水柱高度＝蓄水率，由北到南排列；<span class="cap-low">琥珀色</span> 30–50%，<span class="cap-critical">紅色</span>低於 30%。<span class="wall-missing" id="wall-missing"></span>
                         </figcaption>
                     </figure>
                 </section>
@@ -139,7 +140,7 @@
 
                 <section class="card" aria-labelledby="time-title">
                     <h2 class="card-title" id="time-title">蓄水量與資料時間</h2>
-                    <p class="card-subtitle">各水庫回報時間不同步，超過 12 小時標示「較舊」</p>
+                    <p class="card-subtitle">回報時間不同步，超過 12 小時標示「較舊」</p>
                     <dl class="facts">
                         <div><dt>有效蓄水量合計</dt><dd id="total-storage">—</dd></div>
                         <div><dt>有效容量合計</dt><dd id="total-capacity">—</dd></div>
