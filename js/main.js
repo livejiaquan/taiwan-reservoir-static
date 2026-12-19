@@ -374,6 +374,7 @@ class ReservoirApp extends Utils.EventEmitter {
         }
 
         this.flagLowestGauges(data);
+        this.renderWallMissing(data);
 
         // 第一次有資料時直接畫出最終高度，下一幀才開啟過渡
         if (data.size > 0 && !this.wallReady) {
@@ -384,21 +385,46 @@ class ReservoirApp extends Utils.EventEmitter {
         }
     }
 
-    // 手機上只替蓄水率最低的 2 座標名稱；相鄰兩根柱子的名稱會疊在一起，所以彼此至少隔一根
+    // 手機上不是每根柱子都標名稱：琥珀與紅色（偏低、嚴重）一定標，最多 4 根；
+    // 不足 2 根時補蓄水率最低、且與已標柱子不相鄰的（相鄰柱的名稱在窄螢幕會疊在一起）
     flagLowestGauges(data) {
         const order = [...this.gauges.keys()];
         const ranked = order
             .filter(stationNo => data.has(stationNo))
             .sort((a, b) => data.get(a).percentage - data.get(b).percentage);
-        const picked = [];
+        const picked = ranked
+            .filter(stationNo => ['low', 'critical'].includes(Utils.classify(data.get(stationNo).percentage).key))
+            .slice(0, 4);
         for (const stationNo of ranked) {
-            if (picked.length === 2) break;
+            if (picked.length >= 2) break;
+            if (picked.includes(stationNo)) continue;
             const index = order.indexOf(stationNo);
             if (picked.every(other => Math.abs(order.indexOf(other) - index) >= 2)) picked.push(stationNo);
         }
+        // 相鄰（同一區、緊貼）的兩根都標名稱時，直書文字會連成一行，所以交錯：隔一根的名稱往下移一層
+        let tiered = false;
+        let run = 0;
+        let previous = null;
         for (const [stationNo, gauge] of this.gauges) {
-            gauge.toggleAttribute('data-flag', picked.includes(stationNo));
+            const flagged = picked.includes(stationNo);
+            const adjacent = previous && previous.flagged && previous.gauge.parentElement === gauge.parentElement;
+            run = flagged ? (adjacent ? run + 1 : 0) : 0;
+            gauge.toggleAttribute('data-flag', flagged);
+            gauge.toggleAttribute('data-tier2', flagged && run % 2 === 1);
+            tiered = tiered || (flagged && run % 2 === 1);
+            previous = { flagged, gauge };
         }
+        document.getElementById('wall').classList.toggle('has-tier2', tiered);
+    }
+
+    // 來源沒回報的水庫（例如水利署即時資料暫時少了幾座）在圖說說明，空柱才不會像壞掉
+    renderWallMissing(data) {
+        const note = document.getElementById('wall-missing');
+        if (!note) return;
+        const missing = this.stations.filter(station => !data.has(station.stationNo));
+        note.textContent = data.size > 0 && missing.length > 0
+            ? `${missing.map(station => this.shortName(station.name)).join('、')}：水利署目前沒有回報。`
+            : '';
     }
 
     renderList() {
@@ -473,7 +499,7 @@ class ReservoirApp extends Utils.EventEmitter {
         const name = Utils.escapeHTML(reservoir.name);
 
         return `
-            <details class="row" id="r-${reservoir.station_no}" data-station="${reservoir.station_no}" data-level="${level.key}"${open}>
+            <details class="row${stale ? ' row-stale' : ''}" id="r-${reservoir.station_no}" data-station="${reservoir.station_no}" data-level="${level.key}"${open}>
                 <summary>
                     <span class="row-name"><strong>${name}</strong><span class="row-county">${Utils.escapeHTML(reservoir.county)}</span></span>
                     <span class="row-bar" aria-hidden="true"><span class="row-bar-fill" style="--p: ${(reservoir.percentage / 100).toFixed(4)}"></span><i style="--at: .3"></i><i style="--at: .5"></i><i style="--at: .8"></i></span>

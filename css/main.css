@@ -38,7 +38,7 @@
     --track: #DCE6ED;
     --tint: #F2F6F9;
     --water: #2B79B0;
-    --water-light: #6FA8D0;
+    --water-light: #5E9CC8;
     --low: #B26B00;
     --low-ink: #8A4F00;
     --low-soft: #FFF2DC;
@@ -124,7 +124,8 @@
 @media (max-width: 480px) {
     :root {
         --page-margin: 16px;
-        --name-h: 40px;
+        --name-h: 30px;
+        --wall-h: 242px;
     }
 }
 
@@ -665,6 +666,7 @@ input {
     transition: transform .3s var(--ease-out);
 }
 
+.gauge[data-level="normal"] .gauge-fill { background: var(--water-light); }
 .gauge[data-level="low"] .gauge-fill { background: var(--low); }
 .gauge[data-level="critical"] .gauge-fill { background: var(--critical); }
 .gauge[data-level="low"] .gauge-value { color: var(--low-ink); }
@@ -690,6 +692,10 @@ input {
     .gauge:not([data-flag]) .gauge-name { visibility: hidden; }
     .gauge-name .nm-long { display: none; }
     .gauge-name .nm-short { display: inline; }
+
+    /* 相鄰的兩個名稱交錯成兩層，並替第二層多留一段高度 */
+    .gauge[data-tier2] .gauge-name { transform: translateY(calc(var(--name-h) + var(--space-1))); }
+    .wall.has-tier2 .wall-group-columns { padding-bottom: calc(var(--name-h) + var(--space-1)); }
 }
 
 body[data-state="loading"] .gauge-tube {
@@ -724,6 +730,11 @@ body[data-state="loading"] .wall-loading {
     margin-top: var(--space-3);
     color: var(--ink-muted);
     font-size: var(--fs-14);
+}
+
+.wall-missing:not(:empty) {
+    display: block;
+    margin-top: var(--space-1);
 }
 
 .cap-low { color: var(--low-ink); font-weight: 600; white-space: nowrap; }
@@ -855,8 +866,9 @@ body[data-state="loading"] .wall-loading {
 .lowest-list li[data-level="low"] .lowest-value { color: var(--low-ink); }
 .lowest-list li[data-level="critical"] .lowest-value { color: var(--critical-ink); }
 
-.watch-empty {
+.lowest-list .watch-empty {
     display: flex;
+    height: auto;
     align-items: center;
     min-height: 28px;
     color: var(--ink-muted);
@@ -1291,6 +1303,17 @@ body[data-state="loading"] .reservoir-list {
 .list-empty {
     padding-block: var(--space-4);
     color: var(--ink-muted);
+}
+
+/* 窄手機：加了「較舊」標籤的時間約 131px，會壓到趨勢文字，改排到下一行 */
+@media (max-width: 374px) {
+    .row-stale summary {
+        grid-template-areas:
+            "name name pct chevron"
+            "bar bar bar bar"
+            "pill trend trend trend"
+            "time time time time";
+    }
 }
 
 @media (min-width: 720px) {
