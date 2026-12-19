@@ -4,6 +4,7 @@ const STALE_ROW_HOURS = 12;
 const STALE_PAGE_HOURS = 3;
 const REFRESH_INTERVAL = 5 * 60 * 1000;
 const THEME_KEY = 'reservoir_theme';
+const GAUGE_ALIASES = { '寶山第二': '寶二' };
 
 class ReservoirApp extends Utils.EventEmitter {
     constructor() {
@@ -244,6 +245,15 @@ class ReservoirApp extends Utils.EventEmitter {
         return name.replace(/水庫$/, '');
     }
 
+    // 手機水尺牆的名稱欄很窄，4 字名稱縮寫成 2 字；寬螢幕仍顯示全名
+    gaugeNameHTML(name) {
+        const full = this.shortName(name);
+        const alias = GAUGE_ALIASES[full];
+        return alias
+            ? `<span class="nm-long">${Utils.escapeHTML(full)}</span><span class="nm-short">${Utils.escapeHTML(alias)}</span>`
+            : Utils.escapeHTML(full);
+    }
+
     // ---------- 繪製 ----------
 
     renderAll() {
@@ -331,7 +341,7 @@ class ReservoirApp extends Utils.EventEmitter {
                     <div class="gauge" data-station="${station.stationNo}" data-level="missing" style="--p: 0">
                         <span class="gauge-value">—</span>
                         <span class="gauge-tube"><span class="gauge-fill"></span></span>
-                        <span class="gauge-name">${Utils.escapeHTML(this.shortName(station.name))}</span>
+                        <span class="gauge-name">${this.gaugeNameHTML(station.name)}</span>
                     </div>`)
                 .join('');
             return `
@@ -363,12 +373,31 @@ class ReservoirApp extends Utils.EventEmitter {
             value.textContent = Utils.formatPercentage(reservoir.percentage, 0);
         }
 
+        this.flagLowestGauges(data);
+
         // 第一次有資料時直接畫出最終高度，下一幀才開啟過渡
         if (data.size > 0 && !this.wallReady) {
             this.wallReady = true;
             requestAnimationFrame(() => requestAnimationFrame(() => {
                 document.getElementById('wall').classList.add('is-ready');
             }));
+        }
+    }
+
+    // 手機上只替蓄水率最低的 2 座標名稱；相鄰兩根柱子的名稱會疊在一起，所以彼此至少隔一根
+    flagLowestGauges(data) {
+        const order = [...this.gauges.keys()];
+        const ranked = order
+            .filter(stationNo => data.has(stationNo))
+            .sort((a, b) => data.get(a).percentage - data.get(b).percentage);
+        const picked = [];
+        for (const stationNo of ranked) {
+            if (picked.length === 2) break;
+            const index = order.indexOf(stationNo);
+            if (picked.every(other => Math.abs(order.indexOf(other) - index) >= 2)) picked.push(stationNo);
+        }
+        for (const [stationNo, gauge] of this.gauges) {
+            gauge.toggleAttribute('data-flag', picked.includes(stationNo));
         }
     }
 
