@@ -31,6 +31,7 @@ class ReservoirApp extends Utils.EventEmitter {
             totalPercentage: document.getElementById('total-percentage'),
             verdict: document.getElementById('verdict'),
             observedAt: document.getElementById('observed-at'),
+            heroObserved: document.getElementById('hero-observed'),
             fetchedAt: document.getElementById('fetched-at'),
             wallColumns: document.getElementById('wall-columns'),
             rows: document.getElementById('reservoir-rows'),
@@ -190,7 +191,7 @@ class ReservoirApp extends Utils.EventEmitter {
     // ---------- 主題 ----------
 
     currentTheme() {
-        // 與參考頁一致預設淺色；深色只由使用者切換
+        // 載入前的 inline script 已依儲存偏好或系統設定決定主題
         return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
     }
 
@@ -298,7 +299,7 @@ class ReservoirApp extends Utils.EventEmitter {
     }
 
     renderFreshness() {
-        const { observedAt, fetchedAt, staleCount } = this.elements;
+        const { observedAt, heroObserved, fetchedAt, staleCount } = this.elements;
         const reservoirs = this.reservoirs();
         const times = reservoirs
             .map(reservoir => Utils.parseTaiwanTime(reservoir.update_time))
@@ -310,6 +311,8 @@ class ReservoirApp extends Utils.EventEmitter {
             fetchedAt.textContent = '—';
             staleCount.textContent = '—';
             staleCount.classList.remove('is-stale');
+            heroObserved.textContent = '';
+            heroObserved.classList.remove('is-stale');
             return;
         }
 
@@ -318,6 +321,8 @@ class ReservoirApp extends Utils.EventEmitter {
         const stale = now - latest > STALE_PAGE_HOURS * Utils.HOUR;
         observedAt.textContent = `${Utils.formatObservation(latest, now)}${stale ? '，已超過 3 小時沒有新資料' : ''}`;
         observedAt.classList.toggle('is-stale', stale);
+        heroObserved.textContent = `水利署 ${Utils.formatObservation(latest, now)} 觀測${stale ? '，已超過 3 小時沒有新資料' : ''}`;
+        heroObserved.classList.toggle('is-stale', stale);
 
         const fetched = window.api.cache.timestamp || (this.state.lastUpdate && this.state.lastUpdate.getTime());
         fetchedAt.textContent = fetched ? Utils.formatRelative(fetched, now) : '—';

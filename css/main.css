@@ -27,7 +27,7 @@
     unicode-range: U+20, U+25, U+2B, U+2D-3A, U+2212;
 }
 
-/* 預設淺色（與參考頁一致）；深色只由右上角按鈕切換 */
+/* 預設淺色；第一次進站跟隨系統深色模式（index.html 內的 inline script），按過右上角按鈕後以使用者的選擇為準 */
 :root {
     --ink: #0F2333;
     --bg: color-mix(in srgb, var(--ink) 4%, #FFFFFF);
@@ -907,6 +907,12 @@ body[data-state="loading"] .wall-loading {
     }
 }
 
+.hero-observed {
+    margin-top: 0;
+    min-height: 1.5em;
+}
+
+.hero-observed.is-stale,
 .facts .is-stale {
     color: var(--low-ink);
 }

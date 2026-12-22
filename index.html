@@ -6,7 +6,7 @@
     <title>台灣水庫水情｜全台主要水庫即時蓄水率</title>
     <meta name="description" content="全台 20 座主要水庫的即時蓄水率、24 小時變化與觀測時間，資料直接來自經濟部水利署開放資料；無法驗證時不顯示推測值。">
     <meta name="author" content="Lim Jia Quan">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#F6F7F8">
 
     <meta property="og:title" content="台灣水庫水情">
@@ -30,9 +30,20 @@
             root.classList.add('js');
             try {
                 var theme = localStorage.getItem('reservoir_theme');
-                if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+                // 沒有儲存的偏好時跟隨系統深色模式；按過切換鈕後以使用者的選擇為準
+                if (theme !== 'light' && theme !== 'dark') {
+                    theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                }
+                root.dataset.theme = theme;
                 if (theme === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0B1824');
-            } catch (e) {}
+            } catch (e) {
+                try {
+                    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                        root.dataset.theme = 'dark';
+                        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0B1824');
+                    }
+                } catch (e2) {}
+            }
         })();
     </script>
 
@@ -76,6 +87,7 @@
             </div>
         </header>
 
+        <main>
         <h1 class="page-title">全台水庫蓄水概況</h1>
 
         <div id="data-status" class="data-status" data-state="unavailable" role="status" aria-live="polite">
@@ -93,11 +105,11 @@
             </div>
         </div>
 
-        <main>
             <div class="grid">
                 <section class="card card-hero" aria-labelledby="headline">
                     <h2 class="card-title" id="headline">全台主要水庫總蓄水</h2>
                     <p class="card-subtitle">20 座主要水庫，以有效容量加權</p>
+                    <p class="card-subtitle hero-observed" id="hero-observed"></p>
                     <div class="hero-figure">
                         <p class="headline-value" id="total-percentage"><span class="headline-number skeleton-text">00.0</span></p>
                         <p class="verdict" id="verdict"><span class="skeleton-text">正在讀取水利署最新觀測資料</span></p>
@@ -156,7 +168,7 @@
                 <div class="list-header">
                     <div>
                         <h2 class="card-title" id="list-title">各水庫</h2>
-                        <p class="card-subtitle">點一列看水位、雨量與 24 小時走勢</p>
+                        <p class="card-subtitle">點一列看水位與雨量。「24 小時」欄是蓄水率的變化，單位為百分點（如 +0.6）</p>
                     </div>
                     <div class="controls">
                         <fieldset class="segmented" id="region-filter">
