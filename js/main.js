@@ -4,6 +4,7 @@ const STALE_ROW_HOURS = 12;
 const STALE_PAGE_HOURS = 3;
 const REFRESH_INTERVAL = 5 * 60 * 1000;
 const THEME_KEY = 'reservoir_theme';
+const GAUGE_ALIASES = { '寶山第二': '寶二' };
 
 class ReservoirApp extends Utils.EventEmitter {
     constructor() {
@@ -30,6 +31,7 @@ class ReservoirApp extends Utils.EventEmitter {
             totalPercentage: document.getElementById('total-percentage'),
             verdict: document.getElementById('verdict'),
             observedAt: document.getElementById('observed-at'),
+            heroObserved: document.getElementById('hero-observed'),
             fetchedAt: document.getElementById('fetched-at'),
             wallColumns: document.getElementById('wall-columns'),
             rows: document.getElementById('reservoir-rows'),
@@ -189,13 +191,16 @@ class ReservoirApp extends Utils.EventEmitter {
     // ---------- 主題 ----------
 
     currentTheme() {
-        // 與參考頁一致預設淺色；深色只由使用者切換
+        // 載入前的 inline script 已依儲存偏好或系統設定決定主題
         return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
     }
 
     toggleTheme() {
         const next = this.currentTheme() === 'dark' ? 'light' : 'dark';
         document.documentElement.dataset.theme = next;
+        // 手機瀏覽器網址列／狀態列跟著換色，深色時不會頂著一條白邊
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) themeColor.setAttribute('content', next === 'dark' ? '#0B1824' : '#F6F7F8');
         try {
             localStorage.setItem(THEME_KEY, next);
         } catch {
@@ -239,6 +244,15 @@ class ReservoirApp extends Utils.EventEmitter {
 
     shortName(name) {
         return name.replace(/水庫$/, '');
+    }
+
+    // 手機水尺牆的名稱欄很窄，4 字名稱縮寫成 2 字；寬螢幕仍顯示全名
+    gaugeNameHTML(name) {
+        const full = this.shortName(name);
+        const alias = GAUGE_ALIASES[full];
+        return alias
+            ? `<span class="nm-long">${Utils.escapeHTML(full)}</span><span class="nm-short">${Utils.escapeHTML(alias)}</span>`
+            : Utils.escapeHTML(full);
     }
 
     // ---------- 繪製 ----------
@@ -285,7 +299,7 @@ class ReservoirApp extends Utils.EventEmitter {
     }
 
     renderFreshness() {
-        const { observedAt, fetchedAt, staleCount } = this.elements;
+        const { observedAt, heroObserved, fetchedAt, staleCount } = this.elements;
         const reservoirs = this.reservoirs();
         const times = reservoirs
             .map(reservoir => Utils.parseTaiwanTime(reservoir.update_time))
@@ -297,6 +311,8 @@ class ReservoirApp extends Utils.EventEmitter {
             fetchedAt.textContent = '—';
             staleCount.textContent = '—';
             staleCount.classList.remove('is-stale');
+            heroObserved.textContent = '';
+            heroObserved.classList.remove('is-stale');
             return;
         }
 
@@ -305,6 +321,8 @@ class ReservoirApp extends Utils.EventEmitter {
         const stale = now - latest > STALE_PAGE_HOURS * Utils.HOUR;
         observedAt.textContent = `${Utils.formatObservation(latest, now)}${stale ? '，已超過 3 小時沒有新資料' : ''}`;
         observedAt.classList.toggle('is-stale', stale);
+        heroObserved.textContent = `水利署 ${Utils.formatObservation(latest, now)} 觀測${stale ? '，已超過 3 小時沒有新資料' : ''}`;
+        heroObserved.classList.toggle('is-stale', stale);
 
         const fetched = window.api.cache.timestamp || (this.state.lastUpdate && this.state.lastUpdate.getTime());
         fetchedAt.textContent = fetched ? Utils.formatRelative(fetched, now) : '—';
@@ -328,7 +346,7 @@ class ReservoirApp extends Utils.EventEmitter {
                     <div class="gauge" data-station="${station.stationNo}" data-level="missing" style="--p: 0">
                         <span class="gauge-value">—</span>
                         <span class="gauge-tube"><span class="gauge-fill"></span></span>
-                        <span class="gauge-name">${Utils.escapeHTML(this.shortName(station.name))}</span>
+                        <span class="gauge-name">${this.gaugeNameHTML(station.name)}</span>
                     </div>`)
                 .join('');
             return `
@@ -360,6 +378,9 @@ class ReservoirApp extends Utils.EventEmitter {
             value.textContent = Utils.formatPercentage(reservoir.percentage, 0);
         }
 
+        this.flagLowestGauges(data);
+        this.renderWallMissing(data);
+
         // 第一次有資料時直接畫出最終高度，下一幀才開啟過渡
         if (data.size > 0 && !this.wallReady) {
             this.wallReady = true;
@@ -367,6 +388,48 @@ class ReservoirApp extends Utils.EventEmitter {
                 document.getElementById('wall').classList.add('is-ready');
             }));
         }
+    }
+
+    // 手機上不是每根柱子都標名稱：琥珀與紅色（偏低、嚴重）一定標，最多 4 根；
+    // 不足 2 根時補蓄水率最低、且與已標柱子不相鄰的（相鄰柱的名稱在窄螢幕會疊在一起）
+    flagLowestGauges(data) {
+        const order = [...this.gauges.keys()];
+        const ranked = order
+            .filter(stationNo => data.has(stationNo))
+            .sort((a, b) => data.get(a).percentage - data.get(b).percentage);
+        const picked = ranked
+            .filter(stationNo => ['low', 'critical'].includes(Utils.classify(data.get(stationNo).percentage).key))
+            .slice(0, 4);
+        for (const stationNo of ranked) {
+            if (picked.length >= 2) break;
+            if (picked.includes(stationNo)) continue;
+            const index = order.indexOf(stationNo);
+            if (picked.every(other => Math.abs(order.indexOf(other) - index) >= 2)) picked.push(stationNo);
+        }
+        // 相鄰（同一區、緊貼）的兩根都標名稱時，直書文字會連成一行，所以交錯：隔一根的名稱往下移一層
+        let tiered = false;
+        let run = 0;
+        let previous = null;
+        for (const [stationNo, gauge] of this.gauges) {
+            const flagged = picked.includes(stationNo);
+            const adjacent = previous && previous.flagged && previous.gauge.parentElement === gauge.parentElement;
+            run = flagged ? (adjacent ? run + 1 : 0) : 0;
+            gauge.toggleAttribute('data-flag', flagged);
+            gauge.toggleAttribute('data-tier2', flagged && run % 2 === 1);
+            tiered = tiered || (flagged && run % 2 === 1);
+            previous = { flagged, gauge };
+        }
+        document.getElementById('wall').classList.toggle('has-tier2', tiered);
+    }
+
+    // 來源沒回報的水庫（例如水利署即時資料暫時少了幾座）在圖說說明，空柱才不會像壞掉
+    renderWallMissing(data) {
+        const note = document.getElementById('wall-missing');
+        if (!note) return;
+        const missing = this.stations.filter(station => !data.has(station.stationNo));
+        note.textContent = data.size > 0 && missing.length > 0
+            ? `${missing.map(station => this.shortName(station.name)).join('、')}：水利署目前沒有回報。`
+            : '';
     }
 
     renderList() {
@@ -441,7 +504,7 @@ class ReservoirApp extends Utils.EventEmitter {
         const name = Utils.escapeHTML(reservoir.name);
 
         return `
-            <details class="row" id="r-${reservoir.station_no}" data-station="${reservoir.station_no}" data-level="${level.key}"${open}>
+            <details class="row${stale ? ' row-stale' : ''}" id="r-${reservoir.station_no}" data-station="${reservoir.station_no}" data-level="${level.key}"${open}>
                 <summary>
                     <span class="row-name"><strong>${name}</strong><span class="row-county">${Utils.escapeHTML(reservoir.county)}</span></span>
                     <span class="row-bar" aria-hidden="true"><span class="row-bar-fill" style="--p: ${(reservoir.percentage / 100).toFixed(4)}"></span><i style="--at: .3"></i><i style="--at: .5"></i><i style="--at: .8"></i></span>
